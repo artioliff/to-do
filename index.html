@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Artioli Tasks — Notion Premium</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <!-- THEMES -->
+  <link id="themeStylesheet" rel="stylesheet" href="css/styles-dark.css" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- ICON -->
+  <link rel="icon" href="icons/icon-192.png" />
+
+  <style>
+
+    /* ================================================
+      MODAL OVERLAY
+    ================================================ */
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: opacity .2s;
+      opacity: 0;
+      z-index: 999;
+    }
+
+    .modal-overlay.visible {
+      opacity: 1;
+    }
+
+    /* ================================================
+      MODAL WINDOW
+    ================================================ */
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--modal-bg, #fff);
+      padding: 1.5rem;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.3);
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all .25s ease;
+    }
+
+    .modal-show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ================================================
+      MODAL TEXT & INPUTS
+    ================================================ */
+
+    .modal h2 {
+      margin-top: 0;
+      margin-bottom: 1rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    #modalInput,
+    #modalPriority {
+      width: 100%;
+      padding: .85rem;
+      margin-bottom: 1rem;
+      font-size: .9rem;
+      border-radius: 8px;
+    }
+
+    /* ================================================
+      MODAL BUTTONS
+    ================================================ */
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: .8rem;
+    }
+
+    #modalCancel,
+    #modalAdd {
+      flex: 1;
+      padding: .9rem;
+      border: none;
+      font-size: .9rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* dark */
+    body.dark-mode #modalCancel {
+      background: #1e293b;
+      color: #e5e7eb;
+    }
+
+    body.dark-mode #modalAdd {
+      background: #7c3aed;
+      color: white;
+    }
+
+    /* light */
+    body.light-mode #modalCancel {
+      background: #e5e7eb;
+      color: #111;
+    }
+
+    body.light-mode #modalAdd {
+      background: #2563eb;
+      color: white;
+    }
+
+    /* creative */
+    body.creative-mode #modalCancel {
+      background: rgba(255,255,255,.5);
+      color: #4c1d95;
+    }
+
+    body.creative-mode #modalAdd {
+      background: linear-gradient(135deg, #e879f9, #a855f7, #60a5fa);
+      color: white;
+    }
+
+  </style>
+
+</head>
+<body>
+
+  <div class="page">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="title-group">
+        <h1 class="app-title">Lista de Tarefas</h1>
+        <p class="app-subtitle">Organize seu dia com clareza, foco e produtividade.</p>
+      </div>
+
+      <div class="theme-switcher">
+        <button class="theme-btn" data-theme="dark" onclick="setTheme('dark')">Dark</button>
+        <button class="theme-btn" data-theme="light" onclick="setTheme('light')">Light</button>
+        <button class="theme-btn" data-theme="creative" onclick="setTheme('creative')">Creative</button>
+      </div>
+    </header>
+
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Todos</button>
+      <button class="filter-btn" data-filter="pending">Pendentes</button>
+      <button class="filter-btn" data-filter="done">Concluídos</button>
+      <button class="filter-btn" data-filter="high">Alta Prioridade</button>
+      <button class="filter-btn" data-filter="today">Hoje</button>
+    </div>
+
+
+    <!-- INPUT AREA (para desktop) -->
+    <div class="input-area">
+      <input type="text" id="todoInput" placeholder="Digite uma nova tarefa..." />
+      
+      <select id="prioritySelect">
+        <option value="baixa">Baixa</option>
+        <option value="media" selected>Média</option>
+        <option value="alta">Alta</option>
+      </select>
+
+      <button id="addBtn">Adicionar</button>
+    </div>
+
+
+    <!-- GROUPED TASKS -->
+    <div id="todoGroups" class="groups"></div>
+
+
+    <!-- DASHBOARD -->
+    <section class="dashboard" id="dashboard">
+      <h2 class="dashboard-title">Produtividade</h2>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-number" id="statTotal">0</span>
+          <span class="stat-label">Tarefas Totais</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-number" id="statPending">0</span>
+          <span class="stat-label">Pendentes</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-number" id="statDone">0</span>
+          <span class="stat-label">Concluídas</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-number" id="statRate">0%</span>
+          <span class="stat-label">Produtividade</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+
+  <!-- FLOATING BUTTON -->
+  <button class="floating-btn" id="floatingBtn">+</button>
+
+
+  <!-- MODAL PREMIUM: ADICIONAR TAREFA -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+      
+      <h2>Nova Tarefa</h2>
+
+      <input type="text" id="modalInput" placeholder="Descreva sua tarefa..." />
+
+      <select id="modalPriority">
+        <option value="baixa">Baixa</option>
+        <option value="media" selected>Média</option>
+        <option value="alta">Alta</option>
+      </select>
+
+      <div class="modal-actions">
+        <button id="modalCancel">Cancelar</button>
+        <button id="modalAdd">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- JS MODULES -->
+  <script src="js/storage.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/edit.js"></script>
+  <script src="js/animate.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>

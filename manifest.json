@@ -1,0 +1,22 @@
+{
+  "name": "Artioli Tasks — Lista Premium",
+  "short_name": "Artioli Tasks",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1f1f1f",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait-primary",
+  "description": "Uma lista de tarefas premium, moderna e estilosa, criada por Artioli.",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
